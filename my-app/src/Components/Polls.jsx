@@ -1,9 +1,16 @@
 import { onValue, ref, update, increment } from "firebase/database";
 import { useEffect, useState } from "react";
 import { db } from "../firebase";
+import {
+  getLocalStorageItem,
+  LOCAL_STORAGE_KEYS,
+  setLocalStorageItem,
+} from "../utils/localStorage";
+import PollsCard from "./PollsCard";
 
 const Polls = () => {
   const [polls, setPolls] = useState([]);
+  const alreadyVotedPolls = getLocalStorageItem(LOCAL_STORAGE_KEYS.POLLS_VOTED);
 
   const onChangeVote = async (e, pollKey) => {
     try {
@@ -16,10 +23,9 @@ const Polls = () => {
   };
 
   const updateLocalStorage = (pollKey, optionKey) => {
-    const prevPolls = JSON.parse(localStorage.getItem("pollsVoted"));
+    const prevPolls = getLocalStorageItem(LOCAL_STORAGE_KEYS.POLLS_VOTED);
     const updatedPolls = { ...prevPolls, [pollKey]: optionKey };
-
-    localStorage.setItem("pollsVoted", JSON.stringify(updatedPolls));
+    setLocalStorageItem("pollsVoted", updatedPolls);
   };
 
   const generateResult = (options) => {
@@ -58,54 +64,17 @@ const Polls = () => {
     };
   }, []);
 
-  console.log(polls)
   return (
     <div style={{ marginTop: "20px" }}>
       Polls
-      {polls.map((poll) => {
-        const alreadyVotedPolls = JSON.parse(
-          localStorage.getItem("pollsVoted"),
-        );
-        return (
-          <div
-            key={poll.id}
-            style={{
-              backgroundColor: "lavender",
-              padding: "20px",
-              marginBottom: "20px",
-            }}
-          >
-            <p>{poll.title}</p>
-            Results:
-            {
-              Object.keys(poll.results).map((optionKey) => {
-                console.log(poll.results[optionKey])
-                return(
-                  <div>
-                    {poll.results[optionKey].value}: {poll.results[optionKey].vote}
-                  </div>
-                )
-              })
-            }
-            <fieldset
-              disabled={alreadyVotedPolls[poll.id]}
-              onChange={(e) => onChangeVote(e, poll.id)}
-            >
-              <legend>{poll.title}</legend>
-              {poll.options.map((option) => (
-                <label key={`${poll.id}-${option.id}`}>
-                  <input
-                    type="radio"
-                    value={option.id}
-                    defaultChecked={alreadyVotedPolls[poll.id] === option.id}
-                  />
-                  <span>{option.value}</span>
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        );
-      })}
+      {polls.map((poll) => (
+        <PollsCard
+          poll={poll}
+          alreadyVotedPolls={alreadyVotedPolls}
+          onChangeVote={onChangeVote}
+          key={poll.id}
+        />
+      ))}
     </div>
   );
 };
