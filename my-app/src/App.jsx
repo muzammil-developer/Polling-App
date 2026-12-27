@@ -1,15 +1,12 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-import CreatePoll from './Components/CreatePoll'
+import CreatePoll from "./Components/CreatePoll";
+import Polls from "./Components/Polls";
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <CreatePoll />
-  )
+    <div>
+      <CreatePoll />
+      <Polls /> 
+    </div>
+  );
 }
 
-export default App
+export default App;
