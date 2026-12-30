@@ -1,7 +1,6 @@
 import "./CreatePoll.css";
 import { useState } from "react";
-import { db } from '../firebase';
-import { push, ref } from "firebase/database";
+import firebaseService from "../services/firebase";
 const CreatePoll = () => {
   const [options, setOptions] = useState([]);
   const [pollTitle, setPollTitle] = useState("");
@@ -31,32 +30,26 @@ const CreatePoll = () => {
 
   const submitPoll = async () => {
     const firebaseOptions = {};
+    const validOptions = options.filter(option => option.value.trim());
 
-    options.forEach((option, index) => {
-        firebaseOptions[`opt_${index}`] = {
-            value: option.value,
-            vote: 0
-        }
+    validOptions.forEach((option, index) => {
+      firebaseOptions[`opt_${index}`] = {
+        value: option.value,
+        vote: 0,
+      };
     });
-
 
     const poll = {
       title: pollTitle,
-      options: firebaseOptions
+      options: firebaseOptions,
     };
 
-
-    try {
-      await push(ref(db, 'polls'), poll)
-    } catch(err) {
-      console.log(err);
-    }
+    firebaseService.createPoll(poll);
 
     setOptions([]);
-    setPollTitle('');
-
+    setPollTitle("");
   };
-  
+
   return (
     <div>
       <input
