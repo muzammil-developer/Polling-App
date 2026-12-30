@@ -1,10 +1,13 @@
 import PollResult from './PollResult';
 import './PollsCard.css';
 
-const PollsCard = ({ poll, alreadyVotedPolls, onChangeVote }) => {
+const PollsCard = ({ poll, alreadyVotedPolls, onChangeVote, deletePoll }) => {
   return (
     <div className="polls-card">
-      <p>{poll.title}</p>
+      <div className='polls-card-header'>
+        <p>{poll.title}</p>
+        <button onClick={() => deletePoll(poll.id)}>Delete</button>
+      </div>
 
       <PollResult poll={poll} />
 
