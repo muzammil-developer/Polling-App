@@ -1,12 +1,12 @@
-import { onValue, ref, update, increment } from "firebase/database";
 import { useEffect, useState } from "react";
-import { db } from "../firebase";
 import {
   getLocalStorageItem,
   LOCAL_STORAGE_KEYS,
   setLocalStorageItem,
 } from "../utils/localStorage";
 import PollsCard from "./PollsCard";
+import firebaseService from "../services/firebase";
+import "./Polls.css";
 
 const Polls = () => {
   const [polls, setPolls] = useState([]);
@@ -14,8 +14,7 @@ const Polls = () => {
 
   const onChangeVote = async (e, pollKey) => {
     try {
-      const keyRef = ref(db, `polls/${pollKey}/options/${e.target.value}`);
-      await update(keyRef, { vote: increment(1) });
+      await firebaseService.updatePoll(pollKey, e.target.value);
       updateLocalStorage(pollKey, e.target.value);
     } catch (err) {
       console.log(err);
@@ -35,19 +34,26 @@ const Polls = () => {
     }, {});
   };
 
+  const createOptions = (optionKeys, data, pollKey) => {
+    return optionKeys.map((option) => {
+      return {
+        value: data[pollKey].options[option].value,
+        vote: data[pollKey].options[option].vote,
+        id: option,
+      };
+    });
+  };
+
+  const deletePoll = async (pollKey) => {
+    await firebaseService.deletePoll(pollKey);
+  };
+
   useEffect(() => {
-    const unsubscribe = onValue(ref(db, "polls"), (snapshot) => {
-      const data = snapshot.val() || {};
+    const parseAndSetPollsData = (data) => {
       const pollKeys = Object.keys(data);
       const tranformedData = pollKeys.map((pollKey) => {
         const optionKeys = Object.keys(data[pollKey].options);
-        const options = optionKeys.map((option) => {
-          return {
-            value: data[pollKey].options[option].value,
-            vote: data[pollKey].options[option].vote,
-            id: option,
-          };
-        });
+        const options = createOptions(optionKeys, data, pollKey);
 
         return {
           title: data[pollKey].title,
@@ -57,7 +63,9 @@ const Polls = () => {
         };
       });
       setPolls(tranformedData);
-    });
+    };
+
+    const unsubscribe = firebaseService.getPolls(parseAndSetPollsData);
 
     return () => {
       unsubscribe();
@@ -65,13 +73,14 @@ const Polls = () => {
   }, []);
 
   return (
-    <div style={{ marginTop: "20px" }}>
+    <div className="polls-container">
       Polls
       {polls.map((poll) => (
         <PollsCard
           poll={poll}
           alreadyVotedPolls={alreadyVotedPolls}
           onChangeVote={onChangeVote}
+          deletePoll={deletePoll}
           key={poll.id}
         />
       ))}
